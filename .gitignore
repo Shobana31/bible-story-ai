@@ -1,0 +1,33 @@
+# Secrets / local config
+.env
+*.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+backend/staticfiles/
+backend/media/
+
+# NKJV is copyrighted: never commit its text (loaded from a private local file)
+backend/data/private/
+*nkjv*.json
+*nkjv*.csv
+*NKJV*.json
+*NKJV*.csv
+
+# Node / frontend
+node_modules/
+frontend/dist/
+
+# Test output
+test-results/
+playwright-report/
+reports/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8
+pytest-django>=4.9
+requests>=2.32
+ruff>=0.6
+pre-commit>=3.8

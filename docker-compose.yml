@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:17
+    container_name: bible-story-ai-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      # Host port 5433 so it doesn't clash with a local PostgreSQL on 5432
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Added in Phase 4 for local AI generation:
+  # ollama:
+  #   image: ollama/ollama
+  #   ports: ["11434:11434"]
+
+volumes:
+  pgdata:
