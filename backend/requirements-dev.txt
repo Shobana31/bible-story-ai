@@ -4,3 +4,5 @@ pytest-django>=4.9
 requests>=2.32
 ruff>=0.6
 pre-commit>=3.8
+pypdf>=5.0
+jsonschema>=4.23

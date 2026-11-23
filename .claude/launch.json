@@ -4,8 +4,8 @@
     {
       "name": "backend",
       "runtimeExecutable": "/Users/udaya/Documents/claude/bible-story-ai/backend/.venv/bin/python",
-      "runtimeArgs": ["/Users/udaya/Documents/claude/bible-story-ai/backend/manage.py", "runserver", "8000"],
-      "port": 8000
+      "runtimeArgs": ["/Users/udaya/Documents/claude/bible-story-ai/backend/manage.py", "runserver", "8001"],
+      "port": 8001
     },
     {
       "name": "frontend",

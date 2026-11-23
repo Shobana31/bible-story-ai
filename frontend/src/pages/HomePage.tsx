@@ -16,7 +16,7 @@ export default function HomePage() {
         {health.isPending && <p data-testid="health-loading">Checking backend…</p>}
         {health.isError && (
           <p className="error" data-testid="health-error">
-            Backend unreachable. Is the Django server running on port 8000?
+            Backend unreachable. Is the Django server running on port 8001?
           </p>
         )}
         {health.data && (

@@ -25,8 +25,8 @@ def test_openapi_schema_is_served(client):
 
 @pytest.mark.smoke
 @pytest.mark.live
-def test_health_live(api):
-    response = api.get("/api/health/")
+def test_health_live(external_api):
+    response = external_api.get("/api/health/")
 
     assert response.status_code == 200
     assert response.json()["database"] == "ok"

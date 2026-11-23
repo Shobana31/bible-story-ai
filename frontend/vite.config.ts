@@ -8,7 +8,7 @@ export default defineConfig({
     port: 5173,
     // Forward API calls to the Django dev server so the browser sees one origin.
     proxy: {
-      '/api': 'http://localhost:8000',
+      '/api': 'http://localhost:8001',
     },
   },
 })

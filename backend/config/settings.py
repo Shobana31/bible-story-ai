@@ -19,6 +19,7 @@ env = environ.Env(
     DEFAULT_TRANSLATION=(str, "NKJV"),
     FALLBACK_TRANSLATION=(str, "BSB"),
     AI_PROVIDER=(str, "fake"),
+    GENERATE_THROTTLE_RATE=(str, "60/hour"),
 )
 environ.Env.read_env(REPO_ROOT / ".env")
 
@@ -27,6 +28,8 @@ DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
 
 INSTALLED_APPS = [
+    # First so its runserver (default port 8001) overrides staticfiles' one.
+    "apps.core",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -38,7 +41,6 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "corsheaders",
     # Project apps
-    "apps.core",
     "apps.users",
     "apps.bible",
     "apps.age_groups",
@@ -111,6 +113,8 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
+    # Applied only to AI generation endpoints (see apps.core.throttling).
+    "DEFAULT_THROTTLE_RATES": {"generate": env("GENERATE_THROTTLE_RATE")},
 }
 
 SIMPLE_JWT = {
@@ -121,7 +125,12 @@ SIMPLE_JWT = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "Bible Story AI API",
     "DESCRIPTION": "AI-powered children's Bible story & worksheet generator.",
-    "VERSION": "0.1.0",
+    "VERSION": "0.2.0",
+    "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {
+        "ReadingLevelEnum": "apps.age_groups.models.ReadingLevel",
+        "TranslationEnum": "apps.core.translations.Translation",
+    },
 }
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")

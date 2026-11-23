@@ -5,6 +5,8 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
     "smoke: fast checks that the app is up",
+    "api: HTTP API tests against a test server (live_server)",
+    "db: database validation tests",
     "live: needs a running server at API_BASE_URL",
     "regression: regression suite",
     "ai_eval: AI response evaluation (real model, nightly)",

@@ -37,7 +37,7 @@ cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python manage.py migrate
-.venv/bin/python manage.py runserver     # http://localhost:8000
+.venv/bin/python manage.py runserver     # http://localhost:8001
 
 cd ../frontend
 npm install
@@ -46,12 +46,50 @@ npm run dev                              # http://localhost:5173
 
 Useful URLs: `/api/health/`, `/api/docs/` (Swagger UI), `/admin/`.
 
+## API
+
+All endpoints except register, login, refresh, health and age groups need a
+JWT: `Authorization: Bearer <access token>`. Users only ever see their own data.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/register/` | Create a parent or teacher account |
+| POST | `/api/auth/login/` | Email + password → access and refresh tokens |
+| POST | `/api/auth/refresh/` | New access token |
+| GET, PATCH | `/api/auth/me/` | Your profile |
+| GET | `/api/age-groups/`, `/api/age-groups/{code}/` | Age groups (public) |
+| POST | `/api/stories/generate/` | Generate a story and questions |
+| GET | `/api/stories/`, `/api/stories/{id}/` | List (filter: `age_group`, `translation`, `search`) / detail |
+| DELETE | `/api/stories/{id}/` | Delete a story (and its worksheets) |
+| POST | `/api/worksheets/generate/` | Generate a worksheet from a story |
+| GET, PATCH, DELETE | `/api/worksheets/`, `/api/worksheets/{id}/` | List / edit / delete |
+| POST | `/api/worksheets/{id}/pdf/` | Download a printable PDF |
+| POST, GET, DELETE | `/api/reading-plans/`, `/api/reading-plans/{id}/` | Generate / list / delete reading plans |
+| GET | `/api/ai-requests/`, `/api/ai-requests/{id}/` | Audit trail of AI calls |
+
+Generate endpoints are rate-limited (`GENERATE_THROTTLE_RATE`, default 60/hour).
+If the AI output fails JSON or schema validation, nothing is saved and the API
+returns **502** with the `ai_request_id` of the audit record.
+
+`AI_PROVIDER=fake` (the default) returns deterministic output, so the whole
+API works and is tested without a real model. Real providers arrive in Phase 4.
+
 ## Tests
 
 ```bash
-backend/.venv/bin/pytest -m "not live"   # in-process tests
-backend/.venv/bin/pytest -m live         # needs the API server running
+backend/.venv/bin/pytest -m "not live"   # API, contract and DB tests (starts its own test server)
+backend/.venv/bin/pytest -m live         # smoke tests against the running server on :8001
+backend/.venv/bin/pytest -m db           # just the database validation tests
 ```
+
+- **API tests** (`tests/api/`) send real HTTP requests (pytest + requests) to a
+  test server with its own empty database.
+- **Contract tests** (`tests/contracts.py`) check every response shape strictly,
+  so renamed or unexpected fields fail.
+- **DB tests** (`tests/db/`) create data through the API, then check PostgreSQL
+  directly with the ORM and raw SQL.
+- **AI failure tests** switch to fake providers that return broken JSON or
+  schema-violating output.
 
 Test layout: `tests/api`, `ui`, `db`, `ai_eval`, `prompts`, `regression`, `rag`.
 
