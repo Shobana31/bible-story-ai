@@ -8,6 +8,7 @@ import pytest
 from django.db import connection
 
 from apps.ai_requests.models import AIGenerationRequest
+from apps.bible.models import Verse
 from apps.stories.models import Question, Story
 from apps.worksheets.models import Worksheet
 from tests.api.helpers import generate_story, generate_worksheet
@@ -69,9 +70,11 @@ def test_deleting_story_cascades_but_keeps_audit_trail(auth_api):
     assert AIGenerationRequest.objects.filter(pk=ai_request_id).exists()
 
 
-def test_scripture_text_is_never_stored_from_ai_output(auth_api):
-    api_story = generate_story(auth_api)
+def test_memory_verse_text_matches_verse_table_not_ai_output(auth_api):
+    api_story = generate_story(auth_api, bible_reference="Luke 15", translation="KJV")
 
     story = Story.objects.get(pk=api_story["id"])
-    assert story.memory_verse_text == ""
+    verse = Verse.objects.get(translation="KJV", book__name="Luke", chapter=15, verse=1)
+    assert story.memory_verse_reference == "Luke 15:1"
+    assert story.memory_verse_text == verse.text
     assert "memory_verse_text" not in story.ai_request.parsed_output

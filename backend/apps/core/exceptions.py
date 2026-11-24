@@ -19,3 +19,11 @@ class AIGenerationFailed(APIException):
             "detail": ErrorDetail(message, code=self.default_code),
             "ai_request_id": ai_request_id,
         }
+
+
+class BibleTextUnavailable(APIException):
+    """Scripture for the passage is not loaded (run `manage.py load_bible`)."""
+
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "Bible text for this passage is not loaded yet."
+    default_code = "bible_text_unavailable"

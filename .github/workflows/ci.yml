@@ -44,6 +44,7 @@ jobs:
           python manage.py check
           python manage.py makemigrations --check --dry-run
           python manage.py migrate
+          python manage.py load_bible   # KJV + BSB from the repo; NKJV is skipped in CI
       - name: Validate OpenAPI schema
         working-directory: backend
         run: python manage.py spectacular --validate --fail-on-warn --file openapi.yml

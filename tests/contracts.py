@@ -69,7 +69,25 @@ class StoryListItemContract(Contract):
     created_at: dt.datetime
 
 
+class PassageVerseContract(Contract):
+    chapter: int
+    verse: int
+    text: str
+
+
+class ScriptureContract(Contract):
+    reference: str
+    translation: Translation
+    requested_translation: Translation
+    fell_back: bool
+    note: str
+    copyright_notice: str
+    verses: list[PassageVerseContract]
+
+
 class StoryContract(StoryListItemContract):
+    requested_translation: Translation
+    scripture: ScriptureContract | None
     story_text: str
     moral_lesson: str
     memory_verse_reference: str
@@ -130,6 +148,41 @@ class AIRequestContract(Contract):
     error_message: str
     latency_ms: int | None
     created_at: dt.datetime
+
+
+class TranslationContract(Contract):
+    code: Translation
+    name: str
+    verse_count: int
+    is_default: bool
+    is_fallback: bool
+    copyright_notice: str
+
+
+class BookContract(Contract):
+    number: int
+    name: str
+    ref_name: str
+    testament: Literal["OT", "NT"]
+    chapter_count: int
+    aliases: list[str]
+
+
+class ChapterContract(Contract):
+    number: int
+    verse_count: int
+
+
+class BookDetailContract(BookContract):
+    chapters: list[ChapterContract]
+
+
+class ReferenceCheckContract(Contract):
+    reference: str
+    book: str
+    testament: Literal["OT", "NT"]
+    chapters: list[int]
+    verse_count: int
 
 
 class PageContract(Contract):

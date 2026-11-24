@@ -2,12 +2,18 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import AIProvider, ProviderResponse
-from .fake import FakeInvalidJsonProvider, FakeProvider, FakeSchemaViolationProvider
+from .fake import (
+    FakeBadReferenceProvider,
+    FakeInvalidJsonProvider,
+    FakeProvider,
+    FakeSchemaViolationProvider,
+)
 
 _PROVIDERS: dict[str, type[AIProvider]] = {
     FakeProvider.name: FakeProvider,
     FakeInvalidJsonProvider.name: FakeInvalidJsonProvider,
     FakeSchemaViolationProvider.name: FakeSchemaViolationProvider,
+    FakeBadReferenceProvider.name: FakeBadReferenceProvider,
 }
 
 # Real providers are added in Phase 4.

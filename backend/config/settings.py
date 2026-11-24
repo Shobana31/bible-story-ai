@@ -125,7 +125,7 @@ SIMPLE_JWT = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "Bible Story AI API",
     "DESCRIPTION": "AI-powered children's Bible story & worksheet generator.",
-    "VERSION": "0.2.0",
+    "VERSION": "0.3.0",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "ReadingLevelEnum": "apps.age_groups.models.ReadingLevel",
@@ -141,6 +141,12 @@ CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 SUPPORTED_TRANSLATIONS = ["KJV", "BSB", "NKJV"]
 DEFAULT_TRANSLATION = env("DEFAULT_TRANSLATION")
 FALLBACK_TRANSLATION = env("FALLBACK_TRANSLATION")
+
+# Bible text files (see backend/data/README.md). NKJV is a private, git-ignored
+# file of curated story passages, capped at the 500-verse free-use limit.
+BIBLE_DATA_DIR = BASE_DIR / "data" / "bibles"
+NKJV_FILE = env.path("NKJV_FILE", default=str(BASE_DIR / "data" / "private" / "nkjv.tsv"))
+NKJV_MAX_VERSES = 500
 
 # "fake" (deterministic, used in CI), "ollama", "foundry" or "huggingface".
 AI_PROVIDER = env("AI_PROVIDER")

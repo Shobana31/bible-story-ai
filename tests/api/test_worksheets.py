@@ -7,6 +7,7 @@ from pypdf import PdfReader
 
 from apps.core.translations import NKJV_NOTICE
 from tests.api.helpers import WORKSHEET_TYPES, generate_story, generate_worksheet, ids
+from tests.bible_data import nkjv_stub_text
 from tests.contracts import WorksheetContract, check
 
 pytestmark = pytest.mark.api
@@ -45,10 +46,13 @@ class TestGenerate:
         story_mcqs = [q["prompt"] for q in story["questions"] if q["question_type"] == "mcq"]
         assert [item["prompt"] for item in worksheet["content"]] == story_mcqs
 
-    def test_verse_tracing_never_contains_generated_scripture(self, auth_api, story):
+    def test_verse_tracing_text_comes_from_the_bible_database(self, auth_api, story):
         worksheet = generate_worksheet(auth_api, story["id"], "verse_tracing")
 
-        assert worksheet["content"] == [{"reference": story["memory_verse_reference"], "text": ""}]
+        assert worksheet["content"] == [
+            {"reference": story["memory_verse_reference"], "text": story["memory_verse_text"]}
+        ]
+        assert story["memory_verse_text"] == nkjv_stub_text(story["memory_verse_reference"])
 
     def test_other_users_story_is_rejected(self, auth_api, other_api):
         their_story = generate_story(other_api)

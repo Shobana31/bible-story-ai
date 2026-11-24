@@ -4,6 +4,7 @@ import pytest
 
 from apps.core.translations import NKJV_NOTICE
 from tests.api.helpers import generate_story, ids
+from tests.bible_data import nkjv_stub_text
 from tests.contracts import PageContract, StoryContract, StoryListItemContract, check
 
 pytestmark = pytest.mark.api
@@ -88,7 +89,8 @@ class TestGenerate:
         story = generate_story(auth_api, bible_reference="Daniel 6:10-23")
 
         assert story["memory_verse_reference"] == "Daniel 6:10"
-        assert story["memory_verse_text"] == ""  # filled from the Bible DB in Phase 3
+        # Text comes from the Bible database (the NKJV test stand-in), not the model.
+        assert story["memory_verse_text"] == nkjv_stub_text("Daniel 6:10")
 
     @pytest.mark.parametrize(
         "body, field",

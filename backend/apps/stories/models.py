@@ -29,7 +29,12 @@ class Story(models.Model):
     )
     title = models.CharField(max_length=200)
     bible_reference = models.CharField(max_length=100)
-    translation = models.CharField(max_length=10, choices=Translation.choices)
+    translation = models.CharField(
+        max_length=10,
+        choices=Translation.choices,
+        help_text="Translation the scripture is shown in (may be the fallback).",
+    )
+    requested_translation = models.CharField(max_length=10, choices=Translation.choices, blank=True)
     age_group = models.ForeignKey(AgeGroup, on_delete=models.PROTECT, related_name="stories")
     reading_level = models.CharField(max_length=20, choices=ReadingLevel.choices)
     output_type = models.CharField(max_length=30, choices=OutputType.choices)
@@ -37,7 +42,7 @@ class Story(models.Model):
     moral_lesson = models.TextField()
     memory_verse_reference = models.CharField(max_length=100, blank=True)
     memory_verse_text = models.TextField(
-        blank=True, help_text="Filled from the Bible database (Phase 3)."
+        blank=True, help_text="Filled from the Bible database, never from AI output."
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

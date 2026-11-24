@@ -10,7 +10,7 @@ import re
 from itertools import cycle, islice
 from typing import Any
 
-from services.bible.reference_format import first_verse_of
+from services.bible.references import parse_reference
 
 from .base import AIProvider, ProviderResponse
 
@@ -115,7 +115,7 @@ class FakeProvider(AIProvider):
             "bible_reference": ref,
             "story": story,
             "moral_lesson": STORY_MORAL,
-            "memory_verse_reference": first_verse_of(ref),
+            "memory_verse_reference": parse_reference(ref).first_verse().canonical,
             "questions": questions,
         }
 
@@ -187,6 +187,26 @@ class FakeProvider(AIProvider):
                 for i, (story_title, ref) in enumerate(picks, start=1)
             ],
         }
+
+
+class FakeBadReferenceProvider(FakeProvider):
+    """Valid JSON and schema, but cites Bible references that do not exist."""
+
+    name = "fake_bad_reference"
+
+    def _story(self, p: dict[str, Any]) -> dict[str, Any]:
+        return {**super()._story(p), "memory_verse_reference": "Daniel 13:1"}
+
+    def _worksheet(self, p: dict[str, Any]) -> dict[str, Any]:
+        out = super()._worksheet(p)
+        if p["worksheet_type"] == "verse_tracing":
+            out["items"] = [{"reference": "Daniel 13:1", "text": "Invented scripture."}]
+        return out
+
+    def _reading_plan(self, p: dict[str, Any]) -> dict[str, Any]:
+        out = super()._reading_plan(p)
+        out["days"][0]["bible_reference"] = "Jude 2:1"
+        return out
 
 
 class FakeInvalidJsonProvider(AIProvider):

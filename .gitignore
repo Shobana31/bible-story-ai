@@ -17,6 +17,10 @@ backend/data/private/
 *nkjv*.csv
 *NKJV*.json
 *NKJV*.csv
+*nkjv*.txt
+*nkjv*.tsv
+*NKJV*.txt
+*NKJV*.tsv
 
 # Node / frontend
 node_modules/
