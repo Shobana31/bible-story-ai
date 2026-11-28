@@ -53,6 +53,12 @@ class WorksheetViewSet(
             qs = qs.filter(story_id=story_id) if story_id.isdigit() else qs.none()
         return qs
 
+    def perform_content_negotiation(self, request, force=False):
+        # The pdf action returns an HttpResponse itself, so clients may ask for
+        # Accept: application/pdf. Forcing negotiation keeps that from being a 406;
+        # errors (400/404) still come back as JSON.
+        return super().perform_content_negotiation(request, force=force or self.action == "pdf")
+
     def get_serializer_class(self):
         if self.action == "generate":
             return WorksheetGenerateSerializer

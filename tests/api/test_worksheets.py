@@ -178,6 +178,33 @@ class TestPdf:
         page = PdfReader(io.BytesIO(response.content)).pages[0]
         assert round(page.mediabox.width) == width
 
+    @pytest.mark.parametrize(
+        "accept",
+        ["application/pdf", "application/json", "*/*", "application/json, application/pdf"],
+    )
+    def test_any_reasonable_accept_header_gets_the_pdf(self, auth_api, story, accept):
+        worksheet = generate_worksheet(auth_api, story["id"])
+
+        response = auth_api.post(
+            f"/api/worksheets/{worksheet['id']}/pdf/", headers={"Accept": accept}
+        )
+
+        assert response.status_code == 200, response.text
+        assert response.content.startswith(b"%PDF")
+
+    def test_errors_are_json_even_when_asking_for_a_pdf(self, auth_api, story):
+        worksheet = generate_worksheet(auth_api, story["id"])
+
+        response = auth_api.post(
+            f"/api/worksheets/{worksheet['id']}/pdf/",
+            params={"page_size": "legal"},
+            headers={"Accept": "application/pdf"},
+        )
+
+        assert response.status_code == 400
+        assert response.headers["Content-Type"].startswith("application/json")
+        assert "page_size" in response.json()
+
     def test_unknown_page_size_is_400(self, auth_api, story):
         worksheet = generate_worksheet(auth_api, story["id"])
 
