@@ -4,6 +4,7 @@ from apps.core.exceptions import AIGenerationFailed
 from apps.core.translations import default_translation
 from services.ai.generator import GenerationError, generate
 from services.ai.schemas import ReadingPlanOut
+from services.bible.passages import MAX_PASSAGE_VERSES
 from services.bible.references import InvalidReference, parse_reference
 
 from .models import ReadingPlan, ReadingPlanDay
@@ -19,9 +20,15 @@ def _plan_checks(requested_days: int):
             problems.append("day numbers must run 1..N in order")
         for day in out.days:
             try:
-                parse_reference(day.bible_reference)
+                ref = parse_reference(day.bible_reference)
             except InvalidReference as err:
                 problems.append(f"day {day.day_number}: '{day.bible_reference}' is invalid: {err}")
+                continue
+            if ref.verse_count > MAX_PASSAGE_VERSES:
+                problems.append(
+                    f"day {day.day_number}: {ref} is {ref.verse_count} verses "
+                    f"(max {MAX_PASSAGE_VERSES})"
+                )
         return problems
 
     return check
@@ -32,6 +39,8 @@ def generate_reading_plan(*, user, data: dict) -> ReadingPlan:
     payload = {
         "theme": data["theme"],
         "age_group": age_group.code,
+        "age_label": age_group.label,
+        "age_guidance": age_group.guidance,
         "days": data["days"],
         "title": data.get("title") or "",
         "translation": data.get("translation") or default_translation(),

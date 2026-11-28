@@ -1,7 +1,7 @@
 from apps.core.exceptions import AIGenerationFailed, BibleTextUnavailable
 from apps.stories.models import Story
 from services.ai.generator import GenerationError, generate
-from services.ai.schemas import WorksheetOut
+from services.ai.schemas import WORKSHEET_SCHEMAS, WorksheetOut
 from services.bible.passages import Passage, PassageUnavailable, get_passage
 from services.bible.references import InvalidReference, parse_reference
 
@@ -35,9 +35,9 @@ def _tracing_checks(passage: Passage):
         problems = []
         for n, item in enumerate(out.items, start=1):
             try:
-                ref = parse_reference(item.get("reference", ""))
+                ref = parse_reference(item.reference)
             except InvalidReference as err:
-                problems.append(f"item {n}: reference '{item.get('reference')}' is invalid: {err}")
+                problems.append(f"item {n}: reference '{item.reference}' is invalid: {err}")
                 continue
             if not passage.reference.contains(ref):
                 problems.append(f"item {n}: {ref} is not inside {passage.reference}")
@@ -74,13 +74,15 @@ def generate_worksheet(*, user, data: dict) -> Worksheet:
             user=user,
             task="worksheet",
             payload=payload,
-            schema=WorksheetOut,
+            schema=WORKSHEET_SCHEMAS[kind],
             checks=_tracing_checks(passage) if passage else None,
         )
     except GenerationError as err:
         raise AIGenerationFailed(err.message, err.ai_request.pk) from err
 
-    items = _with_scripture(out.items, passage) if passage else out.items
+    items = [item.model_dump(mode="json") for item in out.items]
+    if passage:
+        items = _with_scripture(items, passage)
 
     return Worksheet.objects.create(
         owner=user,

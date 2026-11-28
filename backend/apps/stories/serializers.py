@@ -27,6 +27,25 @@ class QuestionSerializer(serializers.ModelSerializer):
         fields = ["id", "question_type", "prompt", "options", "answer", "order"]
 
 
+class ActivitySerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=["game", "craft", "drama", "song", "prayer"])
+    title = serializers.CharField()
+    instructions = serializers.CharField()
+    materials = serializers.ListField(child=serializers.CharField())
+    minutes = serializers.IntegerField()
+
+
+class LessonStepSerializer(serializers.Serializer):
+    title = serializers.CharField()
+    minutes = serializers.IntegerField()
+    description = serializers.CharField()
+
+
+class LessonPlanSerializer(serializers.Serializer):
+    objective = serializers.CharField()
+    steps = LessonStepSerializer(many=True)
+
+
 class StoryListSerializer(serializers.ModelSerializer):
     age_group = serializers.SlugRelatedField(slug_field="code", read_only=True)
 
@@ -48,6 +67,8 @@ class StorySerializer(StoryListSerializer):
     questions = QuestionSerializer(many=True, read_only=True)
     copyright_notice = serializers.SerializerMethodField()
     scripture = serializers.SerializerMethodField()
+    activities = ActivitySerializer(many=True, read_only=True)
+    lesson_plan = LessonPlanSerializer(read_only=True, allow_null=True)
 
     class Meta(StoryListSerializer.Meta):
         fields = [
@@ -59,6 +80,8 @@ class StorySerializer(StoryListSerializer):
             "memory_verse_reference",
             "memory_verse_text",
             "questions",
+            "activities",
+            "lesson_plan",
             "copyright_notice",
             "ai_request",
             "updated_at",

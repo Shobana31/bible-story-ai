@@ -20,6 +20,17 @@ from tests.clients.api_client import ApiClient
 BIBLE_TABLE_PREFIX = "bible_"
 
 
+def pytest_collection_modifyitems(config, items):
+    """Real-model evaluations are opt-in: they only run with `-m ai_eval`."""
+    markexpr = config.getoption("markexpr") or ""
+    if "ai_eval" in markexpr and "not ai_eval" not in markexpr:
+        return
+    skip = pytest.mark.skip(reason="real-model evaluation: run with `pytest -m ai_eval`")
+    for item in items:
+        if "ai_eval" in item.keywords:
+            item.add_marker(skip)
+
+
 @pytest.fixture(scope="session")
 def bible_data(django_db_setup, django_db_blocker):
     """Load KJV, BSB and a stand-in NKJV once per session, and keep them.
@@ -42,10 +53,16 @@ def bible_data(django_db_setup, django_db_blocker):
 
 
 @pytest.fixture(autouse=True)
-def translation_settings(settings):
-    """Pin the translation settings so results don't depend on .env or CI env vars."""
+def pinned_settings(settings):
+    """Pin settings so results never depend on your local .env or CI env vars.
+
+    Tests always use the deterministic fake AI; the real-model evaluation
+    (tests/ai_eval) switches to Ollama in its own fixture.
+    """
     settings.DEFAULT_TRANSLATION = "NKJV"
     settings.FALLBACK_TRANSLATION = "BSB"
+    settings.AI_PROVIDER = "fake"
+    settings.AI_MAX_REPAIR_ATTEMPTS = 1
 
 
 @pytest.fixture(scope="session")
@@ -92,3 +109,13 @@ def auth_api(make_user) -> ApiClient:
 def other_api(make_user) -> ApiClient:
     """A second, unrelated user, for ownership/isolation tests."""
     return make_user(first_name="Other")
+
+
+@pytest.fixture
+def admin_api(make_user) -> ApiClient:
+    """A signed-in staff user (is_staff=True), for admin-only endpoints."""
+    from django.contrib.auth import get_user_model
+
+    client = make_user(first_name="Admin", role="teacher")
+    get_user_model().objects.filter(email=client.email).update(is_staff=True)
+    return client

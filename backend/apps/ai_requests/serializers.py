@@ -18,6 +18,10 @@ class AIGenerationRequestSerializer(serializers.ModelSerializer):
             "parsed_output",
             "error_message",
             "latency_ms",
+            "attempts",
+            "attempt_log",
+            "prompt_tokens",
+            "output_tokens",
             "created_at",
         ]
         read_only_fields = fields

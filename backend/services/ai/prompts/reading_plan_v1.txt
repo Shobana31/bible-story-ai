@@ -1,0 +1,20 @@
+Create a $days-day family Bible reading plan.
+
+Theme: $theme
+Audience: $age_label. $age_guidance
+$title_line
+
+What to include:
+- "title": a short plan title.
+- "days": exactly $days entries, with "day_number" running from 1 to $days in order.
+  Each day has:
+  - "bible_reference": one passage that really exists, written like "Daniel 6" or "Luke 15:11-32", at most 200 verses. Prefer well-known stories that fit the theme.
+  - "title": the story's name.
+  - "focus": one or two sentences on how the passage connects to "$theme", for a parent to read aloud.
+Do not repeat a passage unless the plan has more days than suitable passages.
+
+Passages that suit children (you may use others):
+$suggested_passages
+
+Reply with one JSON object that matches this schema, and nothing else (no markdown):
+$schema

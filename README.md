@@ -14,7 +14,7 @@ See [docs/Project_Plan.docx](docs/Project_Plan.docx) for the full plan.
 | Frontend | React + TypeScript (Vite), React Query, React Router |
 | Backend | Django + Django REST Framework, JWT auth, drf-spectacular |
 | Database | PostgreSQL 17 (Docker) |
-| AI | Microsoft Foundry / Hugging Face / Ollama (fake provider in CI) |
+| AI | Ollama with qwen2.5:7b locally (fake provider in CI); cloud providers later |
 | PDF | ReportLab |
 | Testing | Pytest, Requests, Playwright, DeepEval, GitHub Actions |
 
@@ -54,6 +54,9 @@ npm run dev                              # http://localhost:5173
 
 Useful URLs: `/api/health/`, `/api/docs/` (Swagger UI), `/admin/`.
 
+To use `/admin/` and the staff-only `/api/users/`, create a staff account with
+`.venv/bin/python manage.py createsuperuser`.
+
 ## API
 
 All endpoints except register, login, refresh, health, age groups and the
@@ -76,16 +79,74 @@ JWT: `Authorization: Bearer <access token>`. Users only ever see their own data.
 | DELETE | `/api/stories/{id}/` | Delete a story (and its worksheets) |
 | POST | `/api/worksheets/generate/` | Generate a worksheet from a story |
 | GET, PATCH, DELETE | `/api/worksheets/`, `/api/worksheets/{id}/` | List / edit / delete |
-| POST | `/api/worksheets/{id}/pdf/` | Download a printable PDF |
+| POST | `/api/worksheets/{id}/pdf/` | Download a printable PDF; `?page_size=letter` (default) or `a4` |
 | POST, GET, DELETE | `/api/reading-plans/`, `/api/reading-plans/{id}/` | Generate / list / delete reading plans |
 | GET | `/api/ai-requests/`, `/api/ai-requests/{id}/` | Audit trail of AI calls |
+| GET | `/api/users/`, `/api/users/{id}/` | **Staff only** (`is_staff`): all users with content counts; filter `role`, `is_active`, `is_staff`, `search`. Others get 403 |
 
 Generate endpoints are rate-limited (`GENERATE_THROTTLE_RATE`, default 60/hour).
 If the AI output fails JSON or schema validation, nothing is saved and the API
 returns **502** with the `ai_request_id` of the audit record.
 
-`AI_PROVIDER=fake` (the default) returns deterministic output, so the whole
-API works and is tested without a real model. Real providers arrive in Phase 4.
+## AI generation
+
+`AI_PROVIDER=fake` (the default, used in CI) returns deterministic output, so the
+whole API works and is tested without a real model. `AI_PROVIDER=ollama` uses a
+local model:
+
+```bash
+brew install ollama && ollama pull qwen2.5:7b   # about 4.7 GB
+# then in .env: AI_PROVIDER=ollama
+```
+
+How a generation works:
+
+1. A versioned prompt is built from `backend/services/ai/prompts/` (for example
+   `story_text_v1.txt`, `story_v2.txt`, `worksheet_v1.txt`, `reading_plan_v1.txt`,
+   plus `system_v2.txt` and `repair_v2.txt`). It includes the passage text from
+   the Bible database, the age group's rules (sentence length, guidance, story
+   length) and the output type.
+2. Stories take two calls. Step 1 writes the story as plain text, because small
+   local models write longer, better prose without a JSON constraint. Step 2
+   returns the title, questions, memory verse, activities and lesson plan as
+   JSON, with the passage's verses numbered so the memory verse is a real one.
+3. For JSON steps, the output schema (pydantic) is sent to Ollama as a JSON
+   schema, which constrains the model to schema-shaped JSON.
+4. Every reply is parsed, validated and checked: references exist, the memory
+   verse is inside the passage, the story is long enough for the age group,
+   questions match the output type, and full lessons have activities and a
+   lesson plan.
+5. If any of that fails, the model gets **one repair attempt** with the problems
+   listed. If the repair also fails, the API returns 502 and saves nothing.
+
+Every call is recorded in `/api/ai-requests/` with the prompt version, model,
+attempts, each failed attempt's error and output, token counts and latency.
+
+Full lessons (`output_type: full_lesson`) also return `activities` (games,
+crafts, drama, songs, prayers) and a timed `lesson_plan`.
+
+## Worksheet PDFs
+
+`backend/services/pdf/` has one ReportLab builder per worksheet type:
+
+| Type | Worksheet page | Answer key |
+|---|---|---|
+| Fill in the blanks | Word bank, numbered sentences with blanks | Answers in order |
+| Match the following | Two columns, right column shuffled so no pair starts matched | Letter for each item |
+| Multiple choice | Questions with lettered options | Letter and answer |
+| True or false | Statements with True and False boxes | True or False |
+| Word search | Letter grid and a word list. Directions depend on age: 3-5 across and down; 6-8 adds diagonals; 9-12 adds backwards | Grid with the words shaded, plus each word's row, column and direction |
+| Bible verse tracing | Verse in a shaded scripture block, dotted letters to trace on handwriting guides, then empty lines | None |
+| Handwriting practice | Model line, dotted copy, empty guide lines | None |
+| Coloring | One page per scene: a drawing frame with outline stars, hearts and flowers, and the caption in hollow letters | None |
+
+- **Age groups.** Younger children get bigger text, bigger tracing letters and bigger grid cells.
+- **Answer key.** It goes on its own page and can be turned off with `include_answer_key`.
+- **Footer.** Every page has a page number and, for NKJV, the copyright notice.
+- **Grids and shuffles.** They are seeded from the worksheet id and its content. The same worksheet always prints the same way, and editing its content gives a fresh layout.
+- **Paper size.** Letter is the default. Set `WORKSHEET_PAGE_SIZE` to change it, or pass `?page_size=a4` per download.
+- **Fonts.** ReportLab's bundled Bitstream Vera Sans is used. For a child-friendly font, point `WORKSHEET_FONT_REGULAR` and `WORKSHEET_FONT_BOLD` at TTF files, for example SIL's Andika (OFL licence).
+- **Text is real PDF text.** This includes the dotted and hollow letters, so the tests in `tests/pdf/` check with pypdf that every item, answer and notice is printed.
 
 ## Tests
 
@@ -93,7 +154,8 @@ API works and is tested without a real model. Real providers arrive in Phase 4.
 backend/.venv/bin/pytest -m "not live"   # API, contract and DB tests (starts its own test server)
 backend/.venv/bin/pytest -m live         # smoke tests against the running server on :8001
 backend/.venv/bin/pytest -m db           # just the database validation tests
-backend/.venv/bin/pytest -m unit         # reference parser (no database), runs in under a second
+backend/.venv/bin/pytest -m unit         # parser, prompts, schemas, Ollama client, PDFs (no database)
+backend/.venv/bin/pytest -m ai_eval      # real model (opt-in): 10 stories, 8 worksheets, a plan
 ```
 
 - **API tests** (`tests/api/`) send real HTTP requests (pytest + requests) to a
@@ -104,6 +166,14 @@ backend/.venv/bin/pytest -m unit         # reference parser (no database), runs 
   directly with the ORM and raw SQL.
 - **AI failure tests** switch to fake providers that return broken JSON,
   schema-violating output, or references to verses that don't exist.
+- **Prompt tests** (`tests/prompts/`) render every template and check it carries
+  the passage, age rules and schema, and test the Ollama client with mocked HTTP.
+- **PDF tests** (`tests/pdf/`) render every worksheet type in memory and use
+  pypdf to check content, answer keys, page sizes and the NKJV notice; plus the
+  word-search generator (placement, directions per age, determinism).
+- **AI evaluation** (`tests/ai_eval/`, excluded by default) runs the real local
+  model and writes `reports/ai_eval/<model>.json` with validity, attempts,
+  latency, tokens, story length and sentence-length fit.
 - **Reference parser tests** (`tests/bible/`) are a table of 100+ valid and
   invalid references.
 - **Bible data tests** (`tests/db/test_bible_data.py`) check verse counts for

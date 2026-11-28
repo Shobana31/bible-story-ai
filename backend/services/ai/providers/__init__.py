@@ -1,23 +1,30 @@
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
-from .base import AIProvider, ProviderResponse
+from .base import AIProvider, ProviderError, ProviderResponse
 from .fake import (
     FakeBadReferenceProvider,
     FakeInvalidJsonProvider,
     FakeProvider,
+    FakeRepairableProvider,
     FakeSchemaViolationProvider,
 )
+from .ollama import OllamaProvider
 
 _PROVIDERS: dict[str, type[AIProvider]] = {
-    FakeProvider.name: FakeProvider,
-    FakeInvalidJsonProvider.name: FakeInvalidJsonProvider,
-    FakeSchemaViolationProvider.name: FakeSchemaViolationProvider,
-    FakeBadReferenceProvider.name: FakeBadReferenceProvider,
+    provider.name: provider
+    for provider in (
+        FakeProvider,
+        FakeInvalidJsonProvider,
+        FakeSchemaViolationProvider,
+        FakeBadReferenceProvider,
+        FakeRepairableProvider,
+        OllamaProvider,
+    )
 }
 
-# Real providers are added in Phase 4.
-_PLANNED = {"ollama", "foundry", "huggingface"}
+# Cloud providers come later (the user chose Ollama first).
+_PLANNED = {"foundry", "huggingface"}
 
 
 def get_provider(name: str | None = None) -> AIProvider:
@@ -26,8 +33,8 @@ def get_provider(name: str | None = None) -> AIProvider:
     if name in _PROVIDERS:
         return _PROVIDERS[name]()
     if name in _PLANNED:
-        raise ImproperlyConfigured(f"AI provider '{name}' is not implemented yet (Phase 4).")
+        raise ImproperlyConfigured(f"AI provider '{name}' is not implemented yet.")
     raise ImproperlyConfigured(f"Unknown AI provider '{name}'.")
 
 
-__all__ = ["AIProvider", "ProviderResponse", "get_provider"]
+__all__ = ["AIProvider", "ProviderError", "ProviderResponse", "get_provider"]

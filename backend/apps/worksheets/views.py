@@ -2,12 +2,19 @@ import re
 
 from django.http import HttpResponse
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    OpenApiResponse,
+    extend_schema,
+    extend_schema_view,
+)
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from apps.core.throttling import GenerateThrottleMixin
+from services.pdf.theme import PAGE_SIZES, PageSizeError
 from services.pdf.worksheet_pdf import build_worksheet_pdf
 
 from .models import Worksheet
@@ -65,13 +72,27 @@ class WorksheetViewSet(
 
     @extend_schema(
         request=None,
-        responses={(200, "application/pdf"): OpenApiTypes.BINARY},
+        parameters=[
+            OpenApiParameter(
+                "page_size",
+                str,
+                enum=list(PAGE_SIZES),
+                description="Paper size. Defaults to the server setting (Letter).",
+            )
+        ],
+        responses={
+            (200, "application/pdf"): OpenApiTypes.BINARY,
+            400: OpenApiResponse(description="Unknown page size."),
+        },
     )
     @action(detail=True, methods=["post"])
     def pdf(self, request, pk=None):
         """Render the worksheet as a printable PDF (downloaded as an attachment)."""
         worksheet = self.get_object()
-        pdf_bytes = build_worksheet_pdf(worksheet)
+        try:
+            pdf_bytes = build_worksheet_pdf(worksheet, request.query_params.get("page_size"))
+        except PageSizeError as err:
+            raise ValidationError({"page_size": [str(err)]}) from err
         slug = re.sub(r"[^a-z0-9]+", "-", worksheet.worksheet_type.lower()).strip("-")
         response = HttpResponse(pdf_bytes, content_type="application/pdf")
         response["Content-Disposition"] = (

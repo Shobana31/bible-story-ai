@@ -8,6 +8,7 @@ from apps.ai_requests.views import AIGenerationRequestViewSet
 from apps.core.views import health
 from apps.reading_plans.views import ReadingPlanViewSet
 from apps.stories.views import StoryViewSet
+from apps.users.views import AdminUserViewSet
 from apps.worksheets.views import WorksheetViewSet
 
 router = SimpleRouter()
@@ -16,6 +17,7 @@ router.register("stories", StoryViewSet, basename="story")
 router.register("worksheets", WorksheetViewSet, basename="worksheet")
 router.register("reading-plans", ReadingPlanViewSet, basename="reading-plan")
 router.register("ai-requests", AIGenerationRequestViewSet, basename="ai-request")
+router.register("users", AdminUserViewSet, basename="user")
 
 urlpatterns = [
     path("admin/", admin.site.urls),

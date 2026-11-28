@@ -42,13 +42,13 @@ class ApiClient:
         return f"{self.base_url}{path}"
 
     def get(self, path: str, **kwargs) -> requests.Response:
-        return self.session.get(self._url(path), timeout=self.timeout, **kwargs)
+        return self.session.get(self._url(path), **{"timeout": self.timeout, **kwargs})
 
     def post(self, path: str, json=None, **kwargs) -> requests.Response:
-        return self.session.post(self._url(path), json=json, timeout=self.timeout, **kwargs)
+        return self.session.post(self._url(path), json=json, **{"timeout": self.timeout, **kwargs})
 
     def patch(self, path: str, json=None, **kwargs) -> requests.Response:
-        return self.session.patch(self._url(path), json=json, timeout=self.timeout, **kwargs)
+        return self.session.patch(self._url(path), json=json, **{"timeout": self.timeout, **kwargs})
 
     def delete(self, path: str, **kwargs) -> requests.Response:
-        return self.session.delete(self._url(path), timeout=self.timeout, **kwargs)
+        return self.session.delete(self._url(path), **{"timeout": self.timeout, **kwargs})

@@ -10,7 +10,8 @@ class AIGenerationRequest(models.Model):
     """
 
     class RequestType(models.TextChoices):
-        STORY = "story", "Story"
+        STORY_TEXT = "story_text", "Story text (step 1)"
+        STORY = "story", "Story details (step 2)"
         WORKSHEET = "worksheet", "Worksheet"
         READING_PLAN = "reading_plan", "Reading plan"
         CHAT = "chat", "Chat"
@@ -34,6 +35,12 @@ class AIGenerationRequest(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     error_message = models.TextField(blank=True)
     latency_ms = models.PositiveIntegerField(null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=1, help_text="1 + repair attempts.")
+    attempt_log = models.JSONField(
+        default=list, blank=True, help_text="Error and raw output of each failed attempt."
+    )
+    prompt_tokens = models.PositiveIntegerField(null=True, blank=True)
+    output_tokens = models.PositiveIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -10,24 +10,11 @@ import re
 from itertools import cycle, islice
 from typing import Any
 
+from services.ai.prompting import Prompt, story_words
+from services.bible.curated import CURATED_STORIES
 from services.bible.references import parse_reference
 
 from .base import AIProvider, ProviderResponse
-
-CURATED_STORIES = [
-    ("God Creates the World", "Genesis 1"),
-    ("Noah and the Ark", "Genesis 6"),
-    ("Abraham Trusts God", "Genesis 12"),
-    ("Joseph Forgives His Brothers", "Genesis 45"),
-    ("Baby Moses in the Basket", "Exodus 2"),
-    ("Crossing the Red Sea", "Exodus 14"),
-    ("David and Goliath", "1 Samuel 17"),
-    ("Daniel in the Lions' Den", "Daniel 6"),
-    ("Jonah and the Big Fish", "Jonah 1"),
-    ("Jesus Is Born", "Luke 2"),
-    ("The Good Samaritan", "Luke 10"),
-    ("The Lost Son Comes Home", "Luke 15"),
-]
 
 WORKSHEET_TITLES = {
     "fill_in_blanks": ("Fill in the Blanks", "Write the missing word on each line."),
@@ -40,12 +27,71 @@ WORKSHEET_TITLES = {
     "coloring": ("Color the Story", "Color the picture and talk about the story."),
 }
 
+STORY_FILLER = [
+    "Morning came, and the people remembered how God had helped them before.",
+    "They talked to God and asked Him to show them what to do next.",
+    "Their friends watched and wondered why they were not afraid.",
+    "Little by little, everyone could see that God was keeping them safe.",
+    "When the hard day was over, they sang and thanked God together.",
+]
+
 STORY_MORAL = "We can trust God and be brave, because He is always with us."
 
 
 def _distractors(reference: str) -> list[str]:
     pool = ["Genesis 50", "Exodus 3", "Revelation 22"]
     return [ref for ref in pool if ref.lower() != reference.lower()][:2]
+
+
+def _lesson_extras(ref: str) -> dict[str, Any]:
+    return {
+        "activities": [
+            {
+                "kind": "game",
+                "title": "Brave Steps",
+                "instructions": "Children step forward each time they name a way to be brave.",
+                "materials": [],
+                "minutes": 10,
+            },
+            {
+                "kind": "craft",
+                "title": "Prayer Hands",
+                "instructions": "Trace hands on paper; write a prayer on each finger.",
+                "materials": ["paper", "crayons"],
+                "minutes": 15,
+            },
+        ],
+        "lesson_plan": {
+            "objective": f"Children will learn from {ref} that they can trust God.",
+            "steps": [
+                {
+                    "title": "Welcome",
+                    "minutes": 5,
+                    "description": "Greet the children and sing a song.",
+                },
+                {
+                    "title": "Story time",
+                    "minutes": 10,
+                    "description": f"Read the story from {ref} together.",
+                },
+                {
+                    "title": "Questions",
+                    "minutes": 10,
+                    "description": "Ask the comprehension questions.",
+                },
+                {
+                    "title": "Activity",
+                    "minutes": 15,
+                    "description": "Play Brave Steps or make Prayer Hands.",
+                },
+                {
+                    "title": "Closing prayer",
+                    "minutes": 5,
+                    "description": "Thank God for always being with us.",
+                },
+            ],
+        },
+    }
 
 
 def _sentences(text: str) -> list[str]:
@@ -61,27 +107,37 @@ class FakeProvider(AIProvider):
     name = "fake"
     model = "fake-deterministic-v1"
 
-    def generate(self, task: str, payload: dict[str, Any]) -> ProviderResponse:
+    def generate(self, prompt: Prompt) -> ProviderResponse:
+        if prompt.task == "story_text":
+            return ProviderResponse(text=self._story_text(prompt.payload), model=self.model)
         builders = {
             "story": self._story,
             "worksheet": self._worksheet,
             "reading_plan": self._reading_plan,
         }
-        if task not in builders:
-            raise ValueError(f"Unsupported task: {task}")
-        return ProviderResponse(text=json.dumps(builders[task](payload)), model=self.model)
+        if prompt.task not in builders:
+            raise ValueError(f"Unsupported task: {prompt.task}")
+        text = json.dumps(builders[prompt.task](prompt.payload))
+        return ProviderResponse(text=text, model=self.model)
 
     # --- tasks -----------------------------------------------------------
-    def _story(self, p: dict[str, Any]) -> dict[str, Any]:
+    def _story_text(self, p: dict[str, Any]) -> str:
         ref = p["bible_reference"]
-        output_type = p["output_type"]
-        story = (
+        paragraphs = [
             f"This is a {p['reading_level']} story for children aged {p['age_group']}, "
             f"retold from {ref}. God's people faced a hard day, but they chose to trust God. "
             "They prayed, they were brave, and they were kind to others. "
             "God was with them and kept His promises. "
             "At the end of the day, everyone saw that God is faithful."
-        )
+        ]
+        filler = cycle(STORY_FILLER)
+        while len(" ".join(paragraphs).split()) < story_words(p["age_group"])[0]:
+            paragraphs.append(next(filler))
+        return "\n\n".join(paragraphs)
+
+    def _story(self, p: dict[str, Any]) -> dict[str, Any]:
+        ref = p["bible_reference"]
+        output_type = p["output_type"]
         questions: list[dict[str, Any]] = []
         if output_type in {"story_and_questions", "full_lesson"}:
             questions += [
@@ -113,10 +169,10 @@ class FakeProvider(AIProvider):
             "title": f"A Children's Story from {ref}",
             "age_group": p["age_group"],
             "bible_reference": ref,
-            "story": story,
             "moral_lesson": STORY_MORAL,
             "memory_verse_reference": parse_reference(ref).first_verse().canonical,
             "questions": questions,
+            **(_lesson_extras(ref) if output_type == "full_lesson" else {}),
         }
 
     def _worksheet(self, p: dict[str, Any]) -> dict[str, Any]:
@@ -209,19 +265,37 @@ class FakeBadReferenceProvider(FakeProvider):
         return out
 
 
-class FakeInvalidJsonProvider(AIProvider):
-    """Returns text that is not JSON (simulates a model ignoring the format)."""
+class FakeInvalidJsonProvider(FakeProvider):
+    """Returns text that is not JSON (simulates a model ignoring the format).
+
+    Plain-text steps (the story text) still succeed, so the JSON step is what fails.
+    """
 
     name = "fake_invalid_json"
 
-    def generate(self, task: str, payload: dict[str, Any]) -> ProviderResponse:
+    def generate(self, prompt: Prompt) -> ProviderResponse:
+        if prompt.schema is None:
+            return super().generate(prompt)
         return ProviderResponse(text="Sure! Here is your story: {not json", model="fake-broken")
 
 
-class FakeSchemaViolationProvider(AIProvider):
+class FakeSchemaViolationProvider(FakeProvider):
     """Returns JSON that does not match the schema (missing/empty fields)."""
 
     name = "fake_schema_violation"
 
-    def generate(self, task: str, payload: dict[str, Any]) -> ProviderResponse:
+    def generate(self, prompt: Prompt) -> ProviderResponse:
+        if prompt.schema is None:
+            return super().generate(prompt)
         return ProviderResponse(text=json.dumps({"title": "", "extra": 1}), model="fake-broken")
+
+
+class FakeRepairableProvider(FakeProvider):
+    """Broken JSON on the first attempt, a valid answer when asked to repair it."""
+
+    name = "fake_repairable"
+
+    def generate(self, prompt: Prompt) -> ProviderResponse:
+        if prompt.schema is not None and not prompt.is_repair:
+            return ProviderResponse(text='```json\n{"title": "Oops",', model=self.model)
+        return super().generate(prompt)

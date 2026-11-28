@@ -1,0 +1,19 @@
+Create a printable "$worksheet_label" worksheet for this children's Bible story.
+
+Story: $title ($bible_reference), for ages $age_group
+Story text:
+"""
+$story
+"""
+Moral lesson: $moral_lesson
+Memory verse reference: $memory_verse_reference
+Existing questions (JSON): $questions
+
+What to include:
+- "title": a short worksheet title.
+- "instructions": one or two simple sentences telling the child what to do.
+- "items": $item_instructions
+Use only facts from the story above. Keep the language right for ages $age_group.
+
+Reply with one JSON object that matches this schema, and nothing else (no markdown):
+$schema

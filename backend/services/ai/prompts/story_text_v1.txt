@@ -1,0 +1,16 @@
+Retell $bible_reference as a children's story.
+
+Passage text, for your understanding only (do not quote it):
+"""
+$passage_text
+"""
+
+Audience: $age_label
+- Reading level: $reading_level
+- Keep every sentence to at most $max_sentence_words words.
+- $age_guidance
+
+Write $min_words to $max_words words, in 4 to 8 short paragraphs separated by a blank line.
+Tell the whole passage from beginning to end, with its key events and people, in the order they happen. Do not add events, people or details that are not in the passage.
+
+Reply with the story text only: no title, no headings, no questions, no Bible references, no notes.

@@ -210,7 +210,7 @@ class TestWorksheetScripture:
 class TestReadingPlanReferences:
     def test_days_are_stored_in_canonical_form(self, auth_api):
         plan = auth_api.post(
-            "/api/reading-plans/", json={"theme": "Courage", "age_group": "6-8", "days": 12}
+            "/api/reading-plans/", json={"theme": "Courage", "age_group": "6-8", "days": 15}
         ).json()
 
         refs = [d["bible_reference"] for d in plan["days"]]

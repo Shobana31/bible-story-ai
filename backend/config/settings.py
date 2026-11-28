@@ -125,7 +125,7 @@ SIMPLE_JWT = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "Bible Story AI API",
     "DESCRIPTION": "AI-powered children's Bible story & worksheet generator.",
-    "VERSION": "0.3.0",
+    "VERSION": "0.4.0",
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "ReadingLevelEnum": "apps.age_groups.models.ReadingLevel",
@@ -148,5 +148,21 @@ BIBLE_DATA_DIR = BASE_DIR / "data" / "bibles"
 NKJV_FILE = env.path("NKJV_FILE", default=str(BASE_DIR / "data" / "private" / "nkjv.tsv"))
 NKJV_MAX_VERSES = 500
 
-# "fake" (deterministic, used in CI), "ollama", "foundry" or "huggingface".
+# "fake" (deterministic, used in CI) or "ollama" (local models).
 AI_PROVIDER = env("AI_PROVIDER")
+# One repair attempt when the model's output is not valid JSON or fails checks.
+AI_MAX_REPAIR_ATTEMPTS = env.int("AI_MAX_REPAIR_ATTEMPTS", default=1)
+
+OLLAMA_BASE_URL = env("OLLAMA_BASE_URL", default="http://localhost:11434")
+OLLAMA_MODEL = env("OLLAMA_MODEL", default="qwen2.5:7b")
+OLLAMA_TIMEOUT = env.float("OLLAMA_TIMEOUT", default=300.0)
+OLLAMA_TEMPERATURE = env.float("OLLAMA_TEMPERATURE", default=0.6)
+OLLAMA_NUM_CTX = env.int("OLLAMA_NUM_CTX", default=16384)
+
+# --- Worksheet PDFs (Phase 5) ------------------------------------------------
+# "letter" or "a4"; the PDF endpoint's ?page_size= overrides it per download.
+WORKSHEET_PAGE_SIZE = env("WORKSHEET_PAGE_SIZE", default="letter")
+# Optional child-friendly TTF fonts (e.g. SIL's Andika, OFL licence). When unset or
+# missing, ReportLab's bundled Bitstream Vera Sans is used.
+WORKSHEET_FONT_REGULAR = env("WORKSHEET_FONT_REGULAR", default="")
+WORKSHEET_FONT_BOLD = env("WORKSHEET_FONT_BOLD", default="")

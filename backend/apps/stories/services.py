@@ -2,7 +2,8 @@ from django.db import transaction
 
 from apps.core.exceptions import AIGenerationFailed, BibleTextUnavailable
 from services.ai.generator import GenerationError, generate
-from services.ai.schemas import QuestionType, StoryOut
+from services.ai.prompting import min_story_words, story_words
+from services.ai.schemas import QuestionType, StoryDetailsOut
 from services.bible.passages import Passage, PassageUnavailable, resolve_passage
 from services.bible.references import InvalidReference, parse_reference
 
@@ -11,10 +12,26 @@ from .models import Question, Story
 MAX_MEMORY_VERSE_VERSES = 3
 
 
-def _story_checks(payload: dict, passage: Passage):
-    """Cross-checks between the request, the Bible database and the model's answer."""
+def _text_checks(payload: dict):
+    """Step 1: the story text must be long enough for the age group."""
 
-    def check(out: StoryOut) -> list[str]:
+    def check(text: str) -> list[str]:
+        words = len(text.split())
+        minimum = min_story_words(payload["age_group"])
+        if words < minimum:
+            low, high = story_words(payload["age_group"])
+            return [
+                f"story is {words} words; it must be {low} to {high} words (at least {minimum})"
+            ]
+        return []
+
+    return check
+
+
+def _story_checks(payload: dict, passage: Passage):
+    """Step 2: cross-checks between the request, the Bible database and the model's answer."""
+
+    def check(out: StoryDetailsOut) -> list[str]:
         problems = []
         if out.age_group != payload["age_group"]:
             problems.append(f"age_group '{out.age_group}' != requested '{payload['age_group']}'")
@@ -53,11 +70,20 @@ def _story_checks(payload: dict, passage: Passage):
             problems.append("story_only output must not include questions")
         if output_type != Story.OutputType.STORY_ONLY and not answerable:
             problems.append("expected at least one comprehension question")
-        if output_type == Story.OutputType.FULL_LESSON and not discussion:
-            problems.append("full_lesson output needs discussion questions")
+        if output_type == Story.OutputType.FULL_LESSON:
+            if not discussion:
+                problems.append("full_lesson output needs discussion questions")
+            if not out.activities:
+                problems.append("full_lesson output needs at least one activity")
+            if out.lesson_plan is None:
+                problems.append("full_lesson output needs a lesson_plan")
         return problems
 
     return check
+
+
+def _numbered(passage: Passage) -> str:
+    return "\n".join(f"[{v.chapter}:{v.verse}] {v.text}" for v in passage.verses if v.text)
 
 
 def generate_story(*, user, data: dict) -> Story:
@@ -70,17 +96,31 @@ def generate_story(*, user, data: dict) -> Story:
     payload = {
         "bible_reference": passage.reference.canonical,
         "age_group": age_group.code,
+        "age_label": age_group.label,
+        "max_sentence_words": age_group.max_sentence_words,
+        "age_guidance": age_group.guidance,
         "reading_level": data.get("reading_level") or age_group.default_reading_level,
         "translation": passage.translation,
         "output_type": data["output_type"],
         "passage_text": passage.text,
     }
     try:
+        # Step 1: the story as plain text.
+        story_text, text_request = generate(
+            user=user, task="story_text", payload=payload, schema=None, checks=_text_checks(payload)
+        )
+        # Step 2: title, questions, memory verse, activities and lesson plan for that story.
+        details_payload = {
+            **payload,
+            "story": story_text,
+            "passage_numbered": _numbered(passage),
+            "story_text_request": text_request.pk,
+        }
         out, ai_request = generate(
             user=user,
             task="story",
-            payload=payload,
-            schema=StoryOut,
+            payload=details_payload,
+            schema=StoryDetailsOut,
             checks=_story_checks(payload, passage),
         )
     except GenerationError as err:
@@ -88,6 +128,7 @@ def generate_story(*, user, data: dict) -> Story:
 
     # Scripture comes from the database, never from the model.
     memory = parse_reference(out.memory_verse_reference)
+    full_lesson = payload["output_type"] == Story.OutputType.FULL_LESSON
     with transaction.atomic():
         story = Story.objects.create(
             owner=user,
@@ -99,10 +140,12 @@ def generate_story(*, user, data: dict) -> Story:
             age_group=age_group,
             reading_level=payload["reading_level"],
             output_type=payload["output_type"],
-            story_text=out.story,
+            story_text=story_text,
             moral_lesson=out.moral_lesson,
             memory_verse_reference=memory.canonical,
             memory_verse_text=passage.subset(memory).text,
+            activities=[a.model_dump(mode="json") for a in out.activities] if full_lesson else [],
+            lesson_plan=out.lesson_plan.model_dump(mode="json") if full_lesson else None,
         )
         Question.objects.bulk_create(
             Question(

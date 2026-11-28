@@ -1,0 +1,9 @@
+Your previous reply could not be used, for these reasons:
+$problems
+
+Your previous reply was:
+"""
+$previous_output
+"""
+
+Reply again with a corrected answer that fixes every problem. Keep everything that was already correct. $format_hint

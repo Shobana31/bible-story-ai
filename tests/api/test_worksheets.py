@@ -165,6 +165,29 @@ class TestPdf:
         assert f"worksheet-{worksheet['id']}-" in response.headers["Content-Disposition"]
         assert worksheet["title"] in pdf_text(response.content)
 
+    @pytest.mark.parametrize(
+        "page_size, width", [(None, 612), ("letter", 612), ("a4", 595), ("A4", 595)]
+    )
+    def test_page_size(self, auth_api, story, page_size, width):
+        worksheet = generate_worksheet(auth_api, story["id"], "word_search")
+        params = {"page_size": page_size} if page_size else None
+
+        response = auth_api.post(f"/api/worksheets/{worksheet['id']}/pdf/", params=params)
+
+        assert response.status_code == 200
+        page = PdfReader(io.BytesIO(response.content)).pages[0]
+        assert round(page.mediabox.width) == width
+
+    def test_unknown_page_size_is_400(self, auth_api, story):
+        worksheet = generate_worksheet(auth_api, story["id"])
+
+        response = auth_api.post(
+            f"/api/worksheets/{worksheet['id']}/pdf/", params={"page_size": "legal"}
+        )
+
+        assert response.status_code == 400
+        assert "page_size" in response.json()
+
     def test_pdf_contains_items_and_answer_key(self, auth_api, story):
         worksheet = generate_worksheet(auth_api, story["id"], "true_false")
 

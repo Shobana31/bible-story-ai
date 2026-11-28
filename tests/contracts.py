@@ -26,6 +26,21 @@ class UserContract(Contract):
     date_joined: dt.datetime
 
 
+class AdminUserContract(Contract):
+    id: int
+    email: str
+    first_name: str
+    last_name: str
+    role: Literal["parent", "teacher"]
+    is_active: bool
+    is_staff: bool
+    date_joined: dt.datetime
+    last_login: dt.datetime | None
+    story_count: int
+    worksheet_count: int
+    reading_plan_count: int
+
+
 class RegisterContract(Contract):
     id: int
     email: str
@@ -85,6 +100,25 @@ class ScriptureContract(Contract):
     verses: list[PassageVerseContract]
 
 
+class ActivityContract(Contract):
+    kind: Literal["game", "craft", "drama", "song", "prayer"]
+    title: str
+    instructions: str
+    materials: list[str]
+    minutes: int
+
+
+class LessonStepContract(Contract):
+    title: str
+    minutes: int
+    description: str
+
+
+class LessonPlanContract(Contract):
+    objective: str
+    steps: list[LessonStepContract]
+
+
 class StoryContract(StoryListItemContract):
     requested_translation: Translation
     scripture: ScriptureContract | None
@@ -93,6 +127,8 @@ class StoryContract(StoryListItemContract):
     memory_verse_reference: str
     memory_verse_text: str
     questions: list[QuestionContract]
+    activities: list[ActivityContract]
+    lesson_plan: LessonPlanContract | None
     copyright_notice: str
     ai_request: int | None
     updated_at: dt.datetime
@@ -137,7 +173,7 @@ class ReadingPlanContract(Contract):
 
 class AIRequestContract(Contract):
     id: int
-    request_type: Literal["story", "worksheet", "reading_plan", "chat"]
+    request_type: Literal["story_text", "story", "worksheet", "reading_plan", "chat"]
     status: Literal["pending", "succeeded", "failed", "invalid_output"]
     provider: str
     model_name: str
@@ -147,6 +183,10 @@ class AIRequestContract(Contract):
     parsed_output: dict[str, Any] | None
     error_message: str
     latency_ms: int | None
+    attempts: int
+    attempt_log: list[dict[str, Any]]
+    prompt_tokens: int | None
+    output_tokens: int | None
     created_at: dt.datetime
 
 

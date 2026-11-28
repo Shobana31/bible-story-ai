@@ -1,0 +1,20 @@
+Retell $bible_reference as a children's story.
+
+Passage text, for your understanding only (do not quote it):
+"""
+$passage_text
+"""
+
+Audience: $age_label
+- Reading level: $reading_level
+- Keep every sentence to at most $max_sentence_words words.
+- $age_guidance
+
+Write $min_words to $max_words words, in 4 to 8 short paragraphs separated by a blank line.
+If the passage tells a story, tell the whole of it from beginning to end, with its key events and people, in the order they happen.
+If the passage is a poem, song, prayer or proverb built on a picture (for example a shepherd and his sheep, or a tree by a river), write it in two parts:
+  1. First, tell the picture as a little story about the shepherd and his sheep (or the tree, and so on), with the details from the passage: what the shepherd does for his sheep.
+  2. Then, in its own paragraph, explain what it means: God takes care of us like the shepherd takes care of his sheep. Only the sheep eat grass; only the shepherd uses the rod and staff.
+Do not add events, people or details that are not in the passage.
+
+Reply with the story text only: no title, no headings, no questions, no Bible references, no notes.

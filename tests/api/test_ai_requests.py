@@ -15,13 +15,15 @@ def test_successful_generation_is_recorded(auth_api):
 
     page = check(PageContract, auth_api.get(AUDIT).json())
 
-    assert page.count == 1
+    assert page.count == 2  # step 1 (story text) and step 2 (details)
     record = check(AIRequestContract, page.results[0])
     assert record.id == story["ai_request"]
     assert record.request_type == "story"
     assert record.status == "succeeded"
     assert record.provider == "fake"
-    assert record.prompt_version == "story_v0"
+    assert record.prompt_version == "story_v3"
+    assert record.attempts == 1
+    assert record.attempt_log == []
     assert record.latency_ms is not None
     assert record.input_payload["bible_reference"] == "Daniel 6"
     assert record.parsed_output["title"] == story["title"]
@@ -35,7 +37,7 @@ def test_each_generation_type_is_recorded(auth_api):
 
     types = {r["request_type"] for r in auth_api.get(AUDIT).json()["results"]}
 
-    assert types == {"story", "worksheet", "reading_plan"}
+    assert types == {"story_text", "story", "worksheet", "reading_plan"}
 
 
 def test_filter_by_status_and_type(auth_api, settings):

@@ -43,3 +43,29 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ["id", "email", "first_name", "last_name", "role", "date_joined"]
         read_only_fields = ["id", "email", "date_joined"]
+
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    """What staff see about a user. Never includes the password hash."""
+
+    story_count = serializers.IntegerField(read_only=True)
+    worksheet_count = serializers.IntegerField(read_only=True)
+    reading_plan_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "email",
+            "first_name",
+            "last_name",
+            "role",
+            "is_active",
+            "is_staff",
+            "date_joined",
+            "last_login",
+            "story_count",
+            "worksheet_count",
+            "reading_plan_count",
+        ]
+        read_only_fields = fields

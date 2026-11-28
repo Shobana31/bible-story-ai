@@ -1,0 +1,23 @@
+Here is a children's story that retells $bible_reference for $age_label.
+
+Story:
+"""
+$story
+"""
+
+The passage, with verse numbers (for choosing the memory verse; do not quote it):
+"""
+$passage_numbered
+"""
+
+Create the lesson details for this story as JSON:
+- "title": a short, child-friendly title.
+- "age_group": exactly "$age_group".
+- "bible_reference": exactly "$bible_reference".
+- "moral_lesson": one or two sentences children can remember.
+- "memory_verse_reference": one verse, or up to 3 verses in a row, from the numbered passage above, that best sums up the main lesson and is easy for a child to remember. It is often not the first verse. It must be inside $bible_reference. Write only the reference in the form "Book chapter:verse" (for example "John 3:16", but using this passage's book and numbers), never the verse text.
+$output_instructions
+Questions and activities must be answerable from the story and faithful to the passage. Keep the language right for $age_label.
+
+Reply with one JSON object that matches this schema, and nothing else (no markdown):
+$schema

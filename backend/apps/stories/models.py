@@ -44,6 +44,12 @@ class Story(models.Model):
     memory_verse_text = models.TextField(
         blank=True, help_text="Filled from the Bible database, never from AI output."
     )
+    activities = models.JSONField(
+        default=list, blank=True, help_text="Game/activity ideas (full lessons only)."
+    )
+    lesson_plan = models.JSONField(
+        null=True, blank=True, help_text="Objective and timed steps (full lessons only)."
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
