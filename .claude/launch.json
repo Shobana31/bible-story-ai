@@ -8,6 +8,12 @@
       "port": 8001
     },
     {
+      "name": "backend-fake-ai",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": ["AI_PROVIDER=fake", "/Users/udaya/Documents/claude/bible-story-ai/backend/.venv/bin/python", "/Users/udaya/Documents/claude/bible-story-ai/backend/manage.py", "runserver", "8001"],
+      "port": 8001
+    },
+    {
       "name": "frontend",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "/Users/udaya/Documents/claude/bible-story-ai/frontend", "run", "dev"],

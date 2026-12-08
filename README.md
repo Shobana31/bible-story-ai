@@ -45,7 +45,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py load_bible    # loads KJV + BSB (~62,000 verses, a few seconds)
-.venv/bin/python manage.py runserver     # http://localhost:8001
+.venv/bin/python manage.py runserver 8001   # http://localhost:8001
 
 cd ../frontend
 npm install
@@ -70,6 +70,7 @@ JWT: `Authorization: Bearer <access token>`. Users only ever see their own data.
 | POST | `/api/auth/refresh/` | New access token |
 | GET, PATCH | `/api/auth/me/` | Your profile |
 | GET | `/api/age-groups/`, `/api/age-groups/{code}/` | Age groups (public) |
+| GET | `/api/bible/stories/` | Well-known children's Bible stories for the story picker (public) |
 | GET | `/api/bible/translations/` | KJV/BSB/NKJV, default, fallback, verses loaded (public) |
 | GET | `/api/bible/books/`, `/api/bible/books/{number}/` | 66 books; detail adds chapter verse counts (public) |
 | GET | `/api/bible/references/check/?reference=` | Validate a reference, get its canonical form (public) |
@@ -124,6 +125,27 @@ attempts, each failed attempt's error and output, token counts and latency.
 
 Full lessons (`output_type: full_lesson`) also return `activities` (games,
 crafts, drama, songs, prayers) and a timed `lesson_plan`.
+
+## Web app
+
+The React app (`frontend/`, http://localhost:5173) covers the whole journey:
+
+1. **Sign up or log in.** It uses JWT. When the access token expires, the app refreshes it once without interrupting you, and protected pages send you to the login page and back.
+2. **New story.** Pick one of the curated children's stories or type any passage; the reference is checked as you type. Then choose an age group, a translation (NKJV by default, with a note when it falls back to BSB) and what to make.
+3. **Story page.** The scripture text is shown in its own parchment-style block with its copyright notice, kept apart from the AI-written retelling. Below it are the memory verse, questions (answers hidden until asked), activities and the lesson plan.
+4. **Worksheets.** Choose one of the eight types. The editor lets you change the title, instructions and items. It checks the items before saving, and verse-tracing scripture can't be edited. A live PDF preview and download are next to it, in Letter or A4.
+5. **Dashboard and lists.** Recent stories and worksheets, search and filters.
+6. **Assistant.** A placeholder until Phase 7.
+
+AI calls show a waiting panel that counts the seconds, since a local model can take a minute or more. Errors show the backend's message, and AI failures include the audit record id. Every interactive element has a `data-testid` for Playwright.
+
+```bash
+cd frontend
+npm run dev        # dev server; /api is proxied to the backend on :8001
+npm run typecheck
+npm run lint
+npm run build
+```
 
 ## Worksheet PDFs
 

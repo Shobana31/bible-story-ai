@@ -104,3 +104,10 @@ class BookDetailSerializer(BookSerializer):
 
     class Meta(BookSerializer.Meta):
         fields = [*BookSerializer.Meta.fields, "chapters"]
+
+
+class CuratedStorySerializer(serializers.Serializer):
+    title = serializers.CharField()
+    reference = serializers.CharField()
+    book = serializers.CharField()
+    testament = serializers.ChoiceField(choices=["OT", "NT"])

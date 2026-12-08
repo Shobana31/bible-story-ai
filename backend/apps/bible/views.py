@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from apps.core.exceptions import BibleTextUnavailable
 from apps.core.translations import Translation
+from services.bible.curated import CURATED_STORIES
 from services.bible.passages import PassageUnavailable, loaded_verse_counts, resolve_passage
 from services.bible.references import parse_reference
 
@@ -14,6 +15,7 @@ from .models import Book
 from .serializers import (
     BookDetailSerializer,
     BookSerializer,
+    CuratedStorySerializer,
     PassageQuerySerializer,
     ReferenceCheckSerializer,
     ReferenceQuerySerializer,
@@ -41,6 +43,25 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_serializer_class(self):
         return BookDetailSerializer if self.action == "retrieve" else BookSerializer
+
+
+@extend_schema(tags=["bible"], responses=CuratedStorySerializer(many=True))
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def curated_stories(request):
+    """Well-known Bible stories that suit children, for the story picker (public)."""
+    data = []
+    for title, reference in CURATED_STORIES:
+        ref = parse_reference(reference)
+        data.append(
+            {
+                "title": title,
+                "reference": ref.canonical,
+                "book": ref.book.name,
+                "testament": ref.book.testament,
+            }
+        )
+    return Response(CuratedStorySerializer(data, many=True).data)
 
 
 @extend_schema(tags=["bible"], responses=TranslationSerializer(many=True))

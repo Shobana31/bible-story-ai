@@ -34,6 +34,33 @@ class TestTranslations:
         assert items["KJV"].copyright_notice == ""
 
 
+class TestCuratedStories:
+    def test_public_list_of_valid_children_stories(self, api):
+        from services.bible.curated import CURATED_STORIES
+
+        response = api.get("/api/bible/stories/")
+
+        assert response.status_code == 200
+        stories = response.json()
+        assert [s["title"] for s in stories] == [title for title, _ in CURATED_STORIES]
+        for story in stories:
+            assert set(story) == {"title", "reference", "book", "testament"}
+            assert story["testament"] in {"OT", "NT"}
+            check_response = api.get(CHECK, params={"reference": story["reference"]})
+            assert check_response.status_code == 200
+            assert check_response.json()["reference"] == story["reference"]
+
+    def test_daniel_in_the_lions_den_is_listed(self, api):
+        stories = api.get("/api/bible/stories/").json()
+
+        assert {
+            "title": "Daniel in the Lions' Den",
+            "reference": "Daniel 6",
+            "book": "Daniel",
+            "testament": "OT",
+        } in stories
+
+
 class TestBooks:
     def test_list_is_public_and_complete(self, api):
         books = api.get("/api/bible/books/").json()
